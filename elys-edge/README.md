@@ -159,7 +159,22 @@ Add to `claude_desktop_config.json` → `mcpServers`:
   strict pure-JSON system prompt, and a defensive parser that validates every
   `element_id` against the snapshot (rejects hallucinated targets). 10 unit tests.
 - 🟡 `elys-brain` Tauri shell builds on a machine with webkit2gtk (not in CI).
-- 🟡 `slm-llama` feature: prompt + parsing wired; only the inference call
-  (`run_inference`) is stubbed — drop in `llama-cpp-2`/`candle` at the TODO.
+- ✅ `slm-llama` feature: full `llama-cpp-2` (v0.1.146) wiring — model load,
+  ChatML prompt, **GBNF-constrained decoding**, generation loop. Compiles
+  cleanly against the real binding. Constrained generation against an actual
+  GGUF is the only step not exercised in CI (no 2GB model in the sandbox).
+- ✅ GBNF grammar (`elys-core::prompt`): static form + `grammar_for_snapshot`,
+  which closes `element_id` to the exact ids on the page — the model is
+  *algorithmically* unable to name a non-existent target.
+
+### Running with a real model
+```bash
+# 1. grab a small instruct GGUF, e.g. Qwen-2.5-1.5B-Instruct (Q4_K_M)
+# 2. point ELYS at it and build the brain with the feature:
+ELYS_SLM_MODEL=/path/to/Qwen2.5-1.5B-Instruct-Q4_K_M.gguf \
+  cargo run -p elys-brain --features slm-llama --release
+# optional GPU offload: ELYS_SLM_GPU_LAYERS=999
+```
+If the path is missing the brain panics with a clear download hint.
 - ❌ Tauri status UI is a static placeholder (no live tab/audit feed yet).
 - ❌ Connector catalogue hard-coded to the launch wedge (Pennylane/Cegid/Silae).

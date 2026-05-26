@@ -86,6 +86,69 @@ pub fn user_prompt(instruction: &str, snapshot: &PageSnapshot) -> String {
     )
 }
 
+// ── GBNF grammar (algorithmic anti-hallucination) ──────────────────────────
+//
+// The system prompt *asks* for pure JSON; GBNF *guarantees* it. The model's
+// sampler is constrained so the only token sequences it can emit are valid
+// instances of our DTO. No prose, no fences, no malformed JSON — physically
+// impossible at the decode step.
+//
+// Scope per spec: click / type / done. `element_id` is shaped `"rNN"`. Extend
+// with `select`/`key` by adding alternatives to `root` if the wedge needs them.
+
+/// Static general grammar. `element_id` is any `"rNN"` token. Prefer
+/// [`grammar_for_snapshot`], which restricts ids to the ones actually on the
+/// page so the model literally cannot name a non-existent element.
+pub const GBNF_GRAMMAR: &str = r#"root   ::= click | type | done
+click  ::= "{" ws "\"action\"" ws ":" ws "\"click\"" ws "," ws elem ws "}"
+type   ::= "{" ws "\"action\"" ws ":" ws "\"type\"" ws "," ws elem ws "," ws textkv ws "}"
+done   ::= "{" ws "\"action\"" ws ":" ws "\"done\"" ws "}"
+elem   ::= "\"element_id\"" ws ":" ws refid
+textkv ::= "\"text\"" ws ":" ws string
+refid  ::= "\"" "r" digits "\""
+digits ::= [0-9]+
+string ::= "\"" ( [^"\\] | "\\" (["\\/bfnrt] | "u" hex hex hex hex) )* "\""
+hex    ::= [0-9a-fA-F]
+ws     ::= [ \t\n]*
+"#;
+
+/// Grammar specialized to one snapshot: `refid` becomes a closed alternation of
+/// the exact actionable ids on the page. The model cannot hallucinate a target.
+pub fn grammar_for_snapshot(snapshot: &PageSnapshot) -> String {
+    let ids: Vec<String> = snapshot
+        .flatten()
+        .into_iter()
+        .filter(|n| is_actionable(&n.role))
+        .map(|n| n.ref_id.clone())
+        .collect();
+
+    // Fallback to the generic `"rNN"` shape when nothing is actionable.
+    let refid_rule = if ids.is_empty() {
+        "refid  ::= \"\\\"\" \"r\" [0-9]+ \"\\\"\"".to_string()
+    } else {
+        let alts = ids
+            .iter()
+            .map(|id| format!("\"\\\"{id}\\\"\""))
+            .collect::<Vec<_>>()
+            .join(" | ");
+        format!("refid  ::= {alts}")
+    };
+
+    format!(
+        r#"root   ::= click | type | done
+click  ::= "{{" ws "\"action\"" ws ":" ws "\"click\"" ws "," ws elem ws "}}"
+type   ::= "{{" ws "\"action\"" ws ":" ws "\"type\"" ws "," ws elem ws "," ws textkv ws "}}"
+done   ::= "{{" ws "\"action\"" ws ":" ws "\"done\"" ws "}}"
+elem   ::= "\"element_id\"" ws ":" ws refid
+textkv ::= "\"text\"" ws ":" ws string
+{refid_rule}
+string ::= "\"" ( [^"\\] | "\\" (["\\/bfnrt] | "u" hex hex hex hex) )* "\""
+hex    ::= [0-9a-fA-F]
+ws     ::= [ \t\n]*
+"#
+    )
+}
+
 // ── Response parsing ──────────────────────────────────────────────────────
 
 #[derive(Debug, thiserror::Error)]
@@ -332,5 +395,46 @@ mod tests {
     fn missing_required_field_errors() {
         let res = plan_from_model_output(r#"{"action":"type","element_id":"r2"}"#, &snap());
         assert!(matches!(res, Err(SlmError::Backend(_))));
+    }
+
+    #[test]
+    fn static_grammar_has_core_rules() {
+        for rule in ["root", "click", "type", "done", "refid", "string", "ws"] {
+            assert!(GBNF_GRAMMAR.contains(rule), "grammar missing rule: {rule}");
+        }
+    }
+
+    #[test]
+    fn dynamic_grammar_closes_element_ids_to_the_page() {
+        let g = grammar_for_snapshot(&snap());
+        // Actionable ids on the page are r2 (textbox) and r3 (button).
+        assert!(g.contains(r#""\"r2\"""#), "r2 not enumerated:\n{g}");
+        assert!(g.contains(r#""\"r3\"""#), "r3 not enumerated:\n{g}");
+        // The non-actionable heading r1 must NOT be a valid target.
+        assert!(!g.contains(r#""\"r1\"""#), "heading id leaked as target");
+        // It is a closed alternation, not the open `[0-9]+` shape.
+        assert!(!g.contains("[0-9]+"), "should not fall back to generic ids");
+        assert!(g.contains("refid  ::="));
+    }
+
+    #[test]
+    fn dynamic_grammar_falls_back_when_no_targets() {
+        let empty = PageSnapshot {
+            tab_id: 1,
+            url: "x".into(),
+            title: "x".into(),
+            snapshot_id: 1,
+            root: AxNode {
+                ref_id: "r0".into(),
+                role: "main".into(),
+                name: None,
+                value: None,
+                focused: false,
+                disabled: false,
+                children: vec![],
+            },
+        };
+        let g = grammar_for_snapshot(&empty);
+        assert!(g.contains("[0-9]+"), "expected generic refid fallback");
     }
 }

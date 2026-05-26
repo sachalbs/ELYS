@@ -12,8 +12,13 @@ serde_json.workspace = true
 anyhow.workspace = true
 tokio.workspace = true
 tracing.workspace = true
+# Native llama.cpp binding. Optional: building it needs a C++ toolchain + cmake.
+# Pinned to the exact version the binding code was compiled & verified against
+# (the 0.1.x API drifts between patches — e.g. `grammar` became fallible).
+# Bump deliberately and re-check `slm_backend::llama` against the new API.
+llama-cpp-2 = { version = "=0.1.146", optional = true }
 
 [features]
-# Plug a real llama.cpp-backed SLM. Off by default so this builds without a
-# C++ toolchain or a downloaded GGUF model.
-slm-llama = []
+# Plug the real llama.cpp-backed SLM. Off by default so this crate builds
+# without a C++ toolchain or a downloaded GGUF model.
+slm-llama = ["dep:llama-cpp-2"]

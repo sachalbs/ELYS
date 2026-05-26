@@ -31,6 +31,10 @@ fn main() -> Result<()> {
         let user = elys_core::prompt::user_prompt(&instruction, &snap);
         eprintln!("\n=== SLM SYSTEM PROMPT ===\n{}", elys_core::prompt::SYSTEM_PROMPT);
         eprintln!("\n=== SLM USER PROMPT ===\n{user}");
+        eprintln!(
+            "\n=== GBNF GRAMMAR (snapshot-specialized) ===\n{}",
+            elys_core::prompt::grammar_for_snapshot(&snap)
+        );
 
         let slm = HeuristicSlm::new();
         let t1 = Instant::now();
