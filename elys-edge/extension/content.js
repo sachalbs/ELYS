@@ -96,7 +96,9 @@
     if (interactive) refMap.set(refId, el);
 
     const node = { ref_id: refId, role };
-    if (name) node.name = name;
+    // Only carry a name on interactive controls or leaves — container nodes must
+    // not inherit their subtree's concatenated text (keeps the SLM prompt lean).
+    if (name && (interactive || children.length === 0)) node.name = name;
     if (el.value !== undefined && el.value !== "") node.value = String(el.value);
     if (document.activeElement === el) node.focused = true;
     if (el.disabled) node.disabled = true;

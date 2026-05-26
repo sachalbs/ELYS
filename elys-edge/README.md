@@ -55,7 +55,30 @@ SLM that turns intent into clicks.
 | `elys-mcp-bridge` | stdio MCP server spawned by Claude Desktop | ✅ |
 | `elys-nm-host` | Native-messaging host spawned by Chrome | ✅ |
 | `elys-brain` | Tauri desktop app (status window) wrapping the orchestrator | ❌ needs webkit2gtk |
+| `elys-eval` | Offline DOM-dump pruning + SLM planning harness (`prune` feature) | ✅ |
 | `extension/` | Chrome MV3 capteur/effecteur (JS) | n/a |
+
+## Eval harness (working HYPOTHESIS #1)
+
+`elys-eval` replays a captured DOM dump through the **same pruning semantics**
+as `content.js` (mirrored in Rust behind `elys-core`'s `prune` feature) and then
+the SLM, headlessly:
+
+```bash
+# replay a dump, print the pruned tree + stats + timing:
+cargo run -p elys-eval -- tests/fixtures/pennylane_dom_dump.html "clique sur créer le client"
+
+# the regression suite (extracts the real form, drops hidden decoys, <100ms):
+cargo test -p elys-eval
+```
+
+`tests/fixtures/pennylane_dom_dump.html` is a deliberately noisy SaaS page
+(div soup, illegible Tailwind classes, a `display:none` decoy modal with a
+destructive button, a `hidden` import form) with a real "Créer un client" form
+buried in the middle. The suite asserts the pruner extracts the form, drops the
+decoys, keeps the tree small (<60 nodes), and the heuristic SLM locates the
+right fields — all in <100ms (currently ~4ms). Drop a real captured DOM here to
+measure the gap a 2B SLM must close.
 
 ## ⚠️ HYPOTHESIS #1 TO KILL
 

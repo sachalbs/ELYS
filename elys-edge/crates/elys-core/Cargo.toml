@@ -9,3 +9,9 @@ serde.workspace = true
 serde_json.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
+scraper = { version = "0.21", optional = true }
+
+[features]
+# Static HTML pruner used by the offline eval harness (elys-eval). Off by
+# default so the shims that depend on elys-core don't pull in html5ever.
+prune = ["dep:scraper"]

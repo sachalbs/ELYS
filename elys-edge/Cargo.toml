@@ -3,6 +3,7 @@ resolver = "2"
 members = [
     "crates/elys-core",
     "crates/elys-orchestrator",
+    "crates/elys-eval",
     "crates/elys-mcp-bridge",
     "crates/elys-nm-host",
     # elys-brain is a Tauri app and requires system webkit2gtk + libsoup to build.

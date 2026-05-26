@@ -8,6 +8,8 @@ pub mod action;
 pub mod dom;
 pub mod ipc;
 pub mod mcp;
+#[cfg(feature = "prune")]
+pub mod prune;
 pub mod slm;
 
 /// Default loopback port the brain listens on for shim connections.

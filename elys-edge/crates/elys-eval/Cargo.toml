@@ -1,0 +1,15 @@
+[package]
+name = "elys-eval"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Offline DOM-dump pruning + SLM planning evaluation harness."
+
+[[bin]]
+name = "elys-eval"
+path = "src/main.rs"
+
+[dependencies]
+elys-core = { path = "../elys-core", features = ["prune"] }
+serde_json.workspace = true
+anyhow.workspace = true
