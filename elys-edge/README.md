@@ -155,7 +155,11 @@ Add to `claude_desktop_config.json` → `mcpServers`:
   routes to the brain.
 - ✅ End-to-end orchestration logic (snapshot → plan → execute) implemented and
   unit-tested with the heuristic SLM.
+- ✅ SLM prompt layer done (`elys-core::prompt`): token-thrift DOM rendering,
+  strict pure-JSON system prompt, and a defensive parser that validates every
+  `element_id` against the snapshot (rejects hallucinated targets). 10 unit tests.
 - 🟡 `elys-brain` Tauri shell builds on a machine with webkit2gtk (not in CI).
-- 🟡 `slm-llama` feature is stubbed — wire `llama-cpp-2`/`candle` at the marked TODO.
+- 🟡 `slm-llama` feature: prompt + parsing wired; only the inference call
+  (`run_inference`) is stubbed — drop in `llama-cpp-2`/`candle` at the TODO.
 - ❌ Tauri status UI is a static placeholder (no live tab/audit feed yet).
 - ❌ Connector catalogue hard-coded to the launch wedge (Pennylane/Cegid/Silae).

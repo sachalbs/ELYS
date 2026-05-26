@@ -30,18 +30,16 @@ pub fn build_slm() -> Arc<dyn Slm> {
 
 #[cfg(feature = "slm-llama")]
 mod llama {
-    use elys_core::action::Action;
     use elys_core::dom::PageSnapshot;
+    use elys_core::prompt::{plan_from_model_output, user_prompt, SYSTEM_PROMPT};
     use elys_core::slm::{PlannedStep, Slm, SlmError};
 
-    /// Placeholder llama.cpp-backed planner.
+    /// llama.cpp-backed planner.
     ///
-    /// TODO(slm): replace the body of `plan` with a real call:
-    ///   1. Render `snapshot` as a compact, token-budgeted prompt (flatten +
-    ///      cap node names, include ref_ids).
-    ///   2. Constrain decoding to JSON (grammar / GBNF) matching `Vec<PlannedStep>`.
-    ///   3. Parse and validate every `ref_id` against the snapshot before
-    ///      returning — never trust the model's ids blindly.
+    /// Prompt templating and response validation are done (see
+    /// `elys_core::prompt`); the only piece left is the inference call. Wire
+    /// `run_inference` to `llama-cpp-2` (or `candle`): load the GGUF once, and
+    /// constrain decoding to JSON (GBNF grammar) for reliability on a 2B model.
     pub struct LlamaSlm {
         _model_path: String,
     }
@@ -55,13 +53,24 @@ mod llama {
             }
             Ok(Self { _model_path: path })
         }
+
+        /// TODO(slm): real inference. Load the model once in `from_env`, then
+        /// here format chat (system + user), sample with a JSON grammar, and
+        /// return the raw completion. Keep max_tokens small — the answer is one
+        /// object.
+        fn run_inference(&self, _system: &str, _user: &str) -> Result<String, String> {
+            Err("llama inference not yet wired (see TODO in slm_backend.rs)".into())
+        }
     }
 
     impl Slm for LlamaSlm {
-        fn plan(&self, _instruction: &str, _snapshot: &PageSnapshot) -> Result<Vec<PlannedStep>, SlmError> {
-            // Not yet implemented — see TODO above.
-            let _ = Action::Key { key: "Enter".into() };
-            Err(SlmError::Backend("llama backend not yet implemented".into()))
+        fn plan(&self, instruction: &str, snapshot: &PageSnapshot) -> Result<Vec<PlannedStep>, SlmError> {
+            let user = user_prompt(instruction, snapshot);
+            let raw = self
+                .run_inference(SYSTEM_PROMPT, &user)
+                .map_err(SlmError::Backend)?;
+            // Validates every element id against the snapshot before returning.
+            plan_from_model_output(&raw, snapshot)
         }
 
         fn backend(&self) -> &str {

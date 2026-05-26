@@ -27,11 +27,16 @@ fn main() -> Result<()> {
     println!("{}", serde_json::to_string_pretty(&snap.root)?);
 
     if let Some(instruction) = instruction {
+        // Show the exact prompt the 2B SLM would receive (token-thrift check).
+        let user = elys_core::prompt::user_prompt(&instruction, &snap);
+        eprintln!("\n=== SLM SYSTEM PROMPT ===\n{}", elys_core::prompt::SYSTEM_PROMPT);
+        eprintln!("\n=== SLM USER PROMPT ===\n{user}");
+
         let slm = HeuristicSlm::new();
         let t1 = Instant::now();
         let plan = slm.plan(&instruction, &snap);
         let plan_ms = t1.elapsed().as_secs_f64() * 1000.0;
-        eprintln!("--- plan for {instruction:?} ({:.2} ms, backend={}) ---", plan_ms, slm.backend());
+        eprintln!("\n--- heuristic plan for {instruction:?} ({:.2} ms) ---", plan_ms);
         match plan {
             Ok(steps) => eprintln!("{}", serde_json::to_string_pretty(&steps)?),
             Err(e) => eprintln!("no plan: {e}"),

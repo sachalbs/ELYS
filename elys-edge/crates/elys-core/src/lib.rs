@@ -8,6 +8,7 @@ pub mod action;
 pub mod dom;
 pub mod ipc;
 pub mod mcp;
+pub mod prompt;
 #[cfg(feature = "prune")]
 pub mod prune;
 pub mod slm;
