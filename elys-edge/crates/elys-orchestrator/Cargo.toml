@@ -1,0 +1,19 @@
+[package]
+name = "elys-orchestrator"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Tauri-free core of the ELYS brain: IPC server, state machine, SLM wiring."
+
+[dependencies]
+elys-core = { path = "../elys-core" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+
+[features]
+# Plug a real llama.cpp-backed SLM. Off by default so this builds without a
+# C++ toolchain or a downloaded GGUF model.
+slm-llama = []

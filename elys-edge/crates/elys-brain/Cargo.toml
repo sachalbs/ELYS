@@ -1,0 +1,28 @@
+[package]
+name = "elys-brain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "ELYS local brain: hosts the MCP IPC bus and the on-device SLM."
+
+[[bin]]
+name = "elys-brain"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+elys-core = { path = "../elys-core" }
+elys-orchestrator = { path = "../elys-orchestrator" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tauri = { version = "2", features = [] }
+
+[features]
+# Forward to the orchestrator's real-SLM backend.
+slm-llama = ["elys-orchestrator/slm-llama"]

@@ -1,0 +1,18 @@
+[package]
+name = "elys-nm-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "elys-nm-host"
+path = "src/main.rs"
+
+[dependencies]
+elys-core = { path = "../elys-core" }
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "ELYS — Connecteur local",
+  "version": "0.1.0",
+  "description": "Capteur/effecteur local : lit l'arbre d'accessibilité et injecte des clics. Aucune donnée ne quitte le poste.",
+  "permissions": ["nativeMessaging", "tabs", "scripting", "activeTab"],
+  "host_permissions": [
+    "https://app.pennylane.com/*",
+    "https://*.pennylane.com/*",
+    "https://*.cegid.com/*",
+    "https://*.silae.fr/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://app.pennylane.com/*",
+        "https://*.pennylane.com/*",
+        "https://*.cegid.com/*",
+        "https://*.silae.fr/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "ELYS"
+  }
+}

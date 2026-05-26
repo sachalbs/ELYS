@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ELYS — Connecteur local</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+        margin: 0; padding: 24px; line-height: 1.5;
+        background: #0b0b0c; color: #f5f5f0;
+      }
+      h1 { font-size: 20px; margin: 0 0 4px; letter-spacing: -0.01em; }
+      .sub { color: #9a9a93; font-size: 13px; margin: 0 0 20px; }
+      .card { background: #161618; border: 1px solid #262629; border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+      .row { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: #2f9e44; display: inline-block; margin-right: 8px; }
+      .dot.off { background: #b3261e; }
+      .mono { font-family: ui-monospace, "JetBrains Mono", monospace; font-size: 12px; color: #9a9a93; }
+      .empty { color: #6b6b66; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <h1>ELYS</h1>
+    <p class="sub">Connecteur local universel — aucune donnée ne quitte ce poste.</p>
+
+    <div class="card">
+      <div class="row">
+        <span><span class="dot" id="brain-dot"></span>Cerveau local</span>
+        <span class="mono" id="brain-status">en cours…</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:8px;">
+        <strong style="font-size:13px;">Applications connectées</strong>
+      </div>
+      <div id="apps" class="empty">Ouvre Pennylane, Cegid ou Silae dans Chrome.</div>
+    </div>
+
+    <p class="mono">
+      MCP : copie cette commande dans la config de Claude Desktop —
+      <code>elys-mcp-bridge</code>
+    </p>
+
+    <!--
+      This shell is intentionally static. Wire it to the brain via Tauri
+      commands / events (emit tab + audit updates from src/main.rs) when the
+      status UI graduates past a placeholder.
+    -->
+  </body>
+</html>

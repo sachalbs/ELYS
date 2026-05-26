@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/elys-core",
+    "crates/elys-orchestrator",
+    "crates/elys-mcp-bridge",
+    "crates/elys-nm-host",
+    # elys-brain is a Tauri app and requires system webkit2gtk + libsoup to build.
+    # It is intentionally NOT a default workspace member so `cargo check` works on
+    # headless CI / sandboxes. Build it explicitly on a dev machine:
+    #   cargo build -p elys-brain
+    # (uncomment the line below once your machine has the Tauri prerequisites)
+    # "crates/elys-brain",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+authors = ["ELYS"]
+
+[workspace.dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "io-util", "io-std", "net", "sync", "time"] }
+anyhow = "1"
+thiserror = "2"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
