@@ -3,18 +3,34 @@
   <head>
     <meta charset="utf-8" />
     <style>
-      body { width: 260px; font-family: system-ui, sans-serif; padding: 14px; margin: 0; }
+      body { width: 268px; font-family: system-ui, sans-serif; padding: 14px; margin: 0; }
       h1 { font-size: 15px; margin: 0 0 6px; }
       p { font-size: 12px; color: #555; margin: 0 0 10px; line-height: 1.4; }
       .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; background: #b3261e; }
       .dot.on { background: #2f9e44; }
       .status { font-size: 12px; }
+      button {
+        margin-top: 12px; width: 100%; padding: 8px 10px; font-size: 13px; font-weight: 600;
+        border: 1px solid #1d4ed8; background: #1d4ed8; color: #fff; border-radius: 6px; cursor: pointer;
+      }
+      button:hover { background: #1538a8; }
+      button:disabled { opacity: 0.5; cursor: default; }
+      .hint { font-size: 11px; color: #888; margin-top: 8px; line-height: 1.4; }
+      .ok { color: #0f7d3a; }
+      .err { color: #b3261e; }
     </style>
   </head>
   <body>
     <h1>ELYS</h1>
     <p>Connecteur local. Aucune donnée ne quitte ce poste.</p>
     <div class="status"><span class="dot" id="dot"></span><span id="label">Vérification…</span></div>
+
+    <button id="dump">Dump DOM (capture)</button>
+    <div class="hint" id="dump-result">
+      Capture le HTML brut de la page (numéros sensibles masqués) pour
+      <code>elys-eval</code>.
+    </div>
+
     <script src="popup.js"></script>
   </body>
 </html>

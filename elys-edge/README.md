@@ -72,6 +72,14 @@ cargo run -p elys-eval -- tests/fixtures/pennylane_dom_dump.html "clique sur cr�
 cargo test -p elys-eval
 ```
 
+### Capturing real DOM in the field
+The Chrome extension popup has a **"Dump DOM"** button. On a connected SaaS page
+it captures the *raw* (un-pruned) HTML, masks obvious sensitive numbers (credit
+cards, SIREN/SIRET, IBAN, phone/long digit runs → `***`), and downloads
+`elys-dump-<host>-<timestamp>.html`. Feed that file straight to `elys-eval` — no
+manual editing. This is how we go hunting for the real chaos (no `aria-label`,
+deep React trees) that the heuristic SLM will struggle with.
+
 `tests/fixtures/pennylane_dom_dump.html` is a deliberately noisy SaaS page
 (div soup, illegible Tailwind classes, a `display:none` decoy modal with a
 destructive button, a `hidden` import form) with a real "Créer un client" form

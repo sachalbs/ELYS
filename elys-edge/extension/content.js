@@ -187,11 +187,65 @@
     }
   }
 
+  // ── DOM capture for the offline eval harness ──────────────────────────
+  //
+  // Grabs the *raw* (un-pruned) HTML so elys-eval can replay the real chaos of
+  // a SaaS page. Light anonymization masks obvious sensitive numbers before the
+  // file ever touches disk.
+
+  function anonymize(html) {
+    return (
+      html
+        // IBAN: FR76 3000 ... → masked
+        .replace(/\b[A-Z]{2}\d{2}(?:[ ]?[A-Z0-9]){10,30}\b/g, "***IBAN***")
+        // Any run of 9+ digits (optionally grouped by spaces/dashes):
+        // covers credit cards (13-19), SIRET (14), SIREN (9), phone numbers.
+        .replace(/\d(?:[ \-]?\d){8,}/g, "***")
+    );
+  }
+
+  function dumpDom() {
+    try {
+      const doctype = "<!doctype html>\n";
+      const raw = doctype + document.documentElement.outerHTML;
+      const html = anonymize(raw);
+
+      const host = location.hostname.replace(/[^a-z0-9.-]/gi, "_");
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, "0");
+      const stamp =
+        now.getFullYear() +
+        pad(now.getMonth() + 1) +
+        pad(now.getDate()) +
+        "-" +
+        pad(now.getHours()) +
+        pad(now.getMinutes()) +
+        pad(now.getSeconds());
+      const filename = `elys-dump-${host}-${stamp}.html`;
+
+      const blob = new Blob([html], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+
+      return { ok: true, filename, bytes: blob.size };
+    } catch (e) {
+      return { ok: false, error: String(e) };
+    }
+  }
+
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (msg.type === "snapshot") {
       sendResponse(snapshot());
     } else if (msg.type === "execute") {
       sendResponse(execute(msg.action, msg.snapshot_id));
+    } else if (msg.type === "dump") {
+      sendResponse(dumpDom());
     }
     return true; // keep the channel open for the async response
   });
