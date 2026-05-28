@@ -2,9 +2,11 @@
   "name": "elys-site",
   "private": true,
   "version": "0.1.0",
-  "description": "ELYS — static landing + serverless plan endpoint",
+  "description": "ELYS — static landing + serverless plan/execute endpoints",
+  "type": "module",
   "engines": { "node": ">=20" },
   "dependencies": {
-    "cheerio": "^1.0.0"
+    "cheerio": "^1.0.0",
+    "puppeteer-core": "^23.0.0"
   }
 }

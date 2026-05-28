@@ -237,6 +237,50 @@
   </div>
 </section>
 
+<section id="execute">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Execute on a real page.</h2>
+      <p class="sec-lede">Same flow, except the planned action actually runs inside a real Chrome on Browserbase. The screenshot comes back from the live page. <strong>This is ELYS as a complete autonomous agent</strong> — orchestration + reliability + audit on top of commodity cloud browsers.</p>
+    </div>
+
+    <div class="card">
+      <h3>POST /api/execute  <span class="tag">bring 2 keys · free tier OK</span></h3>
+
+      <div class="run-row" style="grid-template-columns:1fr 1fr;gap:14px">
+        <input id="e-url" class="goal" value="https://news.ycombinator.com/login" placeholder="https://…">
+        <input id="e-goal" class="goal" value="type Alice into the username field" placeholder="what should the agent do?">
+      </div>
+      <div class="run-row" style="grid-template-columns:1fr 1fr;gap:14px">
+        <input id="e-openai" class="goal" type="password" placeholder="sk-… (OpenAI key)">
+        <input id="e-bb" class="goal" type="password" placeholder="bb_… (Browserbase API key)">
+      </div>
+      <div class="run-row" style="grid-template-columns:1fr 1fr auto;gap:14px">
+        <input id="e-proj" class="goal" placeholder="Browserbase Project ID">
+        <select id="e-model" class="goal" style="padding-right:10px">
+          <option value="gpt-4o-mini">gpt-4o-mini</option>
+          <option value="gpt-4o">gpt-4o</option>
+          <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+          <option value="gpt-4.1">gpt-4.1</option>
+        </select>
+        <button id="e-run" class="btn">Execute</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:0;border-top:1px solid var(--rule)">
+        <pre class="code" id="e-output" style="background:#0a0a0a;color:#e8e8e3;max-height:520px;border-right:1px solid var(--rule);margin:0;border-bottom:0">Plan + validate + execute one step in a real Browserbase Chrome.
+The screenshot from the live page appears on the right.</pre>
+        <div id="e-screenshot-wrap" style="background:#0a0a0a;display:flex;align-items:center;justify-content:center;padding:14px;min-height:200px;max-height:520px;overflow:auto">
+          <span class="small" style="color:#6b6b66">screenshot will appear here</span>
+        </div>
+      </div>
+    </div>
+
+    <p style="margin-top:14px;color:var(--muted);font-size:13px">
+      Get a free Browserbase key at <a href="https://www.browserbase.com" target="_blank" style="color:var(--blue);text-decoration:underline">browserbase.com</a> (free tier ships with a Project ID). Keys are forwarded once per call to OpenAI and Browserbase, never stored on our side. The serverless code is <a href="https://github.com/sachalbs/elys/blob/main/api/execute.js" style="color:var(--blue);text-decoration:underline">api/execute.js</a>.
+    </p>
+  </div>
+</section>
+
 <section id="how">
   <div class="wrap">
     <div class="sec-head">
@@ -703,6 +747,102 @@ document.getElementById("r-run").addEventListener("click", async () => {
     lines.push(`  snapshot_before_hash: ${data.audit.snapshot_before_hash}`);
   }
   rOut.textContent = lines.join("\n");
+});
+
+/* ════════════════════════════════════════════════════════════════════════
+   "Execute on a real page" — POST /api/execute (real Browserbase Chrome)
+   ════════════════════════════════════════════════════════════════════════ */
+const EKEYS = { openai: "elys.openai_key", bb: "elys.bb_key", proj: "elys.bb_project" };
+const eOpenai = document.getElementById("e-openai");
+const eBb = document.getElementById("e-bb");
+const eProj = document.getElementById("e-proj");
+const eOut = document.getElementById("e-output");
+const eShot = document.getElementById("e-screenshot-wrap");
+try {
+  const k = localStorage.getItem(EKEYS.openai); if (k) eOpenai.value = k;
+  const b = localStorage.getItem(EKEYS.bb); if (b) eBb.value = b;
+  const p = localStorage.getItem(EKEYS.proj); if (p) eProj.value = p;
+} catch {}
+
+document.getElementById("e-run").addEventListener("click", async () => {
+  const url = document.getElementById("e-url").value.trim();
+  const goal = document.getElementById("e-goal").value.trim();
+  const openai_key = eOpenai.value.trim();
+  const browserbase_key = eBb.value.trim();
+  const browserbase_project = eProj.value.trim();
+  const model = document.getElementById("e-model").value;
+  if (!url || !goal || !openai_key || !browserbase_key || !browserbase_project){
+    eOut.textContent = "url, goal, OpenAI key, Browserbase key and Project ID are all required."; return;
+  }
+  try {
+    localStorage.setItem(EKEYS.openai, openai_key);
+    localStorage.setItem(EKEYS.bb, browserbase_key);
+    localStorage.setItem(EKEYS.proj, browserbase_project);
+  } catch {}
+
+  eOut.textContent = "→ POST /api/execute …\nopening a Browserbase session, this can take 5-15s.";
+  eShot.innerHTML = '<span class="small" style="color:#6b6b66">running…</span>';
+  const t0 = performance.now();
+  let data;
+  try {
+    const r = await fetch("/api/execute", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, goal, openai_key, browserbase_key, browserbase_project, model }),
+    });
+    data = await r.json();
+  } catch (e) {
+    eOut.textContent = "network error: " + e.message; return;
+  }
+  const ms = (performance.now() - t0).toFixed(0);
+
+  const lines = [];
+  if (data.error){
+    lines.push(`✗ ${data.error}`);
+    if (data.hint) lines.push(`  hint: ${data.hint}`);
+    if (data.phases) lines.push(`  phases reached: ${Object.keys(data.phases).join(", ") || "none"}`);
+    eOut.textContent = lines.join("\n");
+    eShot.innerHTML = '<span class="small" style="color:var(--red)">no screenshot</span>';
+    return;
+  }
+
+  const t = data.timings_ms || {};
+  lines.push(`# Roundtrip ${ms}ms · server ${t.total||"?"}ms`);
+  lines.push(`  session=${t.session||"?"}ms · navigate=${t.navigate||"?"}ms · snapshot=${t.snapshot_before||"?"}ms · plan=${t.plan||"?"}ms · execute=${t.execute||"?"}ms`);
+  if (data.session?.replay_url) lines.push(`  replay: ${data.session.replay_url}`);
+  lines.push("");
+  lines.push(`PAGE: ${data.snapshot.title || "(no title)"}  -- ${data.snapshot.stats.total} nodes kept, ${data.snapshot.stats.actionable} actionable`);
+  lines.push("");
+  lines.push("ELEMENTS (first 30):");
+  lines.push(data.snapshot.elements_preview);
+  lines.push("");
+  lines.push("GRAMMAR EXCERPT:");
+  lines.push(data.grammar_excerpt);
+  lines.push("");
+  lines.push("RAW MODEL OUTPUT:");
+  lines.push(data.raw_model_output);
+  lines.push("");
+  if (data.parse_error){
+    lines.push(`✗ ELYS REJECTED (${data.parse_error.type}): ${data.parse_error.message}`);
+    lines.push("→ the page was never touched.");
+  } else if (data.exec_error){
+    lines.push(`✓ ELYS VALIDATED ACTION: ${JSON.stringify(data.action)}`);
+    lines.push(`✗ EXECUTION ERROR: ${data.exec_error}`);
+  } else if (data.action?.kind === "done") {
+    lines.push("✓ ELYS DECIDED: done (goal already satisfied; nothing to execute)");
+  } else {
+    lines.push(`✓ ELYS EXECUTED: ${JSON.stringify(data.action)}`);
+    lines.push(`✓ AUDIT SIGNATURE: ${data.audit_signature}`);
+    lines.push(`  before_hash: ${data.audit.snapshot_before_hash}`);
+    lines.push(`  after_hash:  ${data.audit.snapshot_after_hash}`);
+  }
+  eOut.textContent = lines.join("\n");
+
+  if (data.screenshot_png_base64){
+    eShot.innerHTML = `<img src="data:image/png;base64,${data.screenshot_png_base64}" style="max-width:100%;max-height:480px;border:1px solid var(--rule)" alt="page after the executed action"/>`;
+  } else {
+    eShot.innerHTML = '<span class="small" style="color:var(--muted)">no screenshot returned</span>';
+  }
 });
 </script>
 </body>
