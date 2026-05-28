@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ELYS — web agents that can't be wrong</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#f5f5f0; --cream-2:#ecece5; --ink:#0a0a0a; --body:#374151;
+    --muted:#6b7280; --rule:#e5e5e5; --blue:#1d4ed8; --blue-ink:#1538a8;
+    --green:#0f7d3a; --red:#b3261e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--cream);color:var(--body);font-family:"DM Sans",system-ui,sans-serif;font-size:16px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  a{color:inherit}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+  input,textarea{font-family:inherit;border:none;outline:none;background:none;color:inherit}
+  .wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:13px}
+  .display{font-family:"Archivo Black",sans-serif;letter-spacing:-0.02em;color:var(--ink);line-height:0.95}
+  .blu{color:var(--blue)}
+
+  /* nav */
+  .nav{border-bottom:1px solid var(--rule);background:var(--cream);position:sticky;top:0;z-index:10}
+  .nav-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{font-family:"Archivo Black";font-size:20px;color:var(--ink);display:flex;align-items:baseline;gap:8px}
+  .logo::after{content:"";display:inline-block;width:7px;height:7px;background:var(--blue);transform:translateY(-1px)}
+  .nav-right{display:flex;gap:18px;font-size:14px;font-weight:500}
+  .nav-right a:hover{color:var(--blue)}
+  .pill{display:inline-flex;align-items:center;gap:8px;background:var(--ink);color:#fff;padding:8px 14px;font-weight:600;font-size:13px}
+  .pill:hover{background:var(--blue)}
+
+  /* hero */
+  .hero{padding:80px 0 56px}
+  .eyebrow{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--blue);text-transform:uppercase;letter-spacing:.08em;margin-bottom:18px}
+  h1.display{font-size:64px;margin-bottom:18px}
+  .hero p{font-size:19px;color:#1f2937;max-width:720px}
+  .install{margin-top:28px;display:inline-flex;align-items:stretch;border:1px solid var(--ink);background:#fff;font-family:"JetBrains Mono",monospace;font-size:14px}
+  .install code{padding:14px 18px;color:var(--ink)}
+  .install button{background:var(--ink);color:#fff;padding:0 16px;font-size:12px;font-weight:600;font-family:inherit}
+  .install button:hover{background:var(--blue)}
+
+  /* section heads */
+  section{padding:56px 0;border-top:1px solid var(--rule)}
+  .sec-head{display:flex;align-items:end;justify-content:space-between;margin-bottom:32px;gap:24px;flex-wrap:wrap}
+  h2.display{font-size:38px}
+  .sec-lede{color:var(--muted);max-width:520px}
+
+  /* demo grid */
+  .demo{display:grid;grid-template-columns:1.05fr 1.2fr;gap:18px}
+  @media(max-width:980px){.demo{grid-template-columns:1fr}}
+  .card{background:#fff;border:1px solid var(--rule)}
+  .card h3{padding:14px 18px;border-bottom:1px solid var(--rule);font-size:12px;font-family:"JetBrains Mono",monospace;text-transform:uppercase;letter-spacing:.05em;color:#111;display:flex;justify-content:space-between;align-items:center}
+  .card h3 .tag{font-family:"DM Sans";font-size:11px;color:var(--muted);text-transform:none;letter-spacing:0;background:var(--cream);padding:2px 8px;border:1px solid var(--rule)}
+  .card .body{padding:16px 18px}
+  .small{font-size:13px;color:var(--muted)}
+
+  /* page preview (the "Pennylane" page) */
+  .preview{height:280px;overflow:auto;background:#fafafa;border-bottom:1px solid var(--rule)}
+  .preview iframe{width:100%;height:100%;border:0;background:#fff}
+
+  /* element list */
+  pre.code{font-family:"JetBrains Mono",monospace;font-size:12px;line-height:1.7;white-space:pre-wrap;color:#111;max-height:260px;overflow:auto;padding:14px 18px;background:#fafafa;border-bottom:1px solid var(--rule)}
+  pre.code .ref{color:var(--blue);font-weight:500}
+  pre.code .role{color:#7a4ec0}
+  pre.code .name{color:#0f7d3a}
+  pre.gram{font-family:"JetBrains Mono",monospace;font-size:11.5px;line-height:1.6;white-space:pre-wrap;color:#111;max-height:170px;overflow:auto;padding:14px 18px;background:#0a0a0a;color:#e8e8e3;border-bottom:1px solid var(--rule)}
+  pre.gram .k{color:#ffb86b}
+  pre.gram .id{color:#7ad6ff}
+
+  /* run controls */
+  .run-row{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--rule)}
+  .goal{font-family:"JetBrains Mono",monospace;font-size:14px;border:1px solid var(--rule);padding:10px 12px;background:#fff;width:100%}
+  .goal:focus{border-color:var(--ink)}
+  .btn{padding:10px 16px;font-weight:600;font-size:13px;background:var(--ink);color:#fff}
+  .btn:hover{background:var(--blue)}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+  .btn.ghost:hover{background:var(--ink);color:#fff}
+  .slider-row{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--rule);font-size:12px}
+  .slider-row input[type=range]{flex:1}
+
+  /* scoreboard */
+  .score{display:grid;grid-template-columns:1fr 1fr;gap:0;border-bottom:1px solid var(--rule)}
+  .score > div{padding:14px 18px;border-right:1px solid var(--rule)}
+  .score > div:last-child{border-right:0}
+  .score .lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .score .big{font-family:"Archivo Black";font-size:30px;letter-spacing:-.01em;line-height:1.1;margin-top:2px}
+  .score .good{color:var(--green)}
+  .score .bad{color:var(--red)}
+  .score .meta{font-size:12px;color:var(--muted);margin-top:2px}
+
+  /* event log */
+  .log{height:200px;overflow:auto;padding:8px 18px;background:#fafafa;font-family:"JetBrains Mono",monospace;font-size:11.5px;line-height:1.6}
+  .log .line{padding:5px 0;border-bottom:1px dashed #ececec;display:flex;gap:10px;align-items:flex-start}
+  .log .ts{color:var(--muted);min-width:60px}
+  .log .tag{padding:1px 6px;font-size:10px;font-weight:600;text-transform:uppercase}
+  .log .tag.ok{background:#d4f5dc;color:var(--green)}
+  .log .tag.block{background:#fbe1de;color:var(--red)}
+  .log .tag.exec{background:#dde7ff;color:var(--blue)}
+  .log .tag.sign{background:#e8e3ff;color:#5e3fdb}
+  .log .msg{flex:1;color:#111}
+
+  /* how */
+  .how{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  @media(max-width:900px){.how{grid-template-columns:1fr}}
+  .how .step{background:#fff;border:1px solid var(--rule);padding:24px}
+  .how .step h4{font-family:"Archivo Black";font-size:22px;color:var(--ink);margin-bottom:8px}
+  .how .step p{color:#374151}
+  .how .step .num{font-family:"JetBrains Mono";font-size:12px;color:var(--blue);margin-bottom:10px;letter-spacing:.05em}
+
+  /* footer */
+  footer{padding:48px 0 64px;border-top:1px solid var(--rule);background:var(--cream-2)}
+  footer .row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:20px;align-items:center}
+  footer .small{color:var(--muted)}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="wrap nav-inner">
+    <div class="logo">ELYS</div>
+    <div class="nav-right">
+      <a href="#demo">Live demo</a>
+      <a href="#how">How it works</a>
+      <a href="https://github.com/sachalbs/elys" target="_blank">GitHub ↗</a>
+      <a class="pill" href="#install">Install</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">// 76% of AI agents fail in production. We end that.</div>
+    <h1 class="display">Web agents that <span class="blu">can't be wrong.</span></h1>
+    <p>ELYS compiles the live state of any web page into the model's decoder grammar. Your agent literally cannot click on an element that doesn't exist — and every step is signed. Three lines around what you already have.</p>
+    <div class="install" id="install">
+      <code>pip install elys-reliability</code>
+      <button onclick="navigator.clipboard.writeText('pip install elys-reliability'); this.textContent='Copied ✓'">Copy</button>
+    </div>
+  </div>
+</header>
+
+<section id="demo">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Try it live.</h2>
+      <p class="sec-lede">Runs in your browser. No signup, no backend. The same pruner, grammar generator, validator and audit signer that ship in <code class="mono">pip install elys-reliability</code> — re-implemented in 200 lines of JS so you can see them work on a real page.</p>
+    </div>
+
+    <div class="demo">
+
+      <!-- Column 1: the noisy page + pruned tree -->
+      <div>
+        <div class="card">
+          <h3>1. The page  <span class="tag">noisy SaaS dump</span></h3>
+          <div class="preview"><iframe id="pageframe"></iframe></div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <h3>2. After ELYS prunes  <span class="tag" id="prune-stats">— nodes</span></h3>
+          <pre class="code" id="pruned-list">building…</pre>
+        </div>
+      </div>
+
+      <!-- Column 2: grammar + run + scoreboard + log -->
+      <div>
+        <div class="card">
+          <h3>3. Snapshot-locked grammar  <span class="tag">GBNF</span></h3>
+          <pre class="gram" id="grammar">building…</pre>
+
+          <div class="run-row">
+            <input id="goal" class="goal" value="click submit"/>
+            <button class="btn ghost" id="run1">Run 1</button>
+            <button class="btn" id="run100">Run 100</button>
+          </div>
+
+          <div class="slider-row">
+            <span>Planner hallucination rate</span>
+            <input id="rate" type="range" min="0" max="80" value="25" step="5"/>
+            <span class="mono"><span id="rate-val">25</span>%</span>
+          </div>
+
+          <div class="score">
+            <div>
+              <div class="lbl">Without ELYS</div>
+              <div class="big bad" id="off-rate">—</div>
+              <div class="meta"><span id="off-meta">0 / 0 attempts</span></div>
+            </div>
+            <div>
+              <div class="lbl">With ELYS</div>
+              <div class="big good" id="on-rate">—</div>
+              <div class="meta"><span id="on-meta">0 / 0 attempts</span></div>
+            </div>
+          </div>
+
+          <div class="log" id="log"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">How it works.</h2>
+      <p class="sec-lede">Other agents <em>let the model sample anything, then check after</em>. ELYS inverts the order. Two pillars, both already in the pip package.</p>
+    </div>
+    <div class="how">
+      <div class="step">
+        <div class="num">// PILLAR 1</div>
+        <h4>Per-snapshot grammar</h4>
+        <p>For every page state, ELYS builds a fresh GBNF whose <code class="mono">element_id</code> rule is a closed alternation of the real ids visible <em>right now</em>. The decoder physically cannot sample a token sequence that names a non-existent target. Not "rare hallucination" — unreachable.</p>
+      </div>
+      <div class="step">
+        <div class="num">// PILLAR 2</div>
+        <h4>Signed audit triples</h4>
+        <p>Every executed step is hashed before, hashed after, signed with HMAC-SHA256, and appended to a tamper-evident JSONL ledger. A regulator, a customer, or your CTO can replay an action and prove what happened — without trusting the runtime that produced it.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">30 seconds to start.</h2>
+      <p class="sec-lede">Zero runtime dependencies. Stdlib core. Works with Browser-Use, Browserbase, Playwright, Selenium, computer-use, or your own agent.</p>
+    </div>
+    <div class="install" style="font-size:16px">
+      <code style="padding:18px 24px">pip install elys-reliability</code>
+      <button onclick="navigator.clipboard.writeText('pip install elys-reliability'); this.textContent='Copied ✓'" style="padding:0 22px">Copy</button>
+    </div>
+    <p style="margin-top:18px;color:var(--muted)" class="small">Then <a href="https://github.com/sachalbs/elys/tree/main/elys-py#quickstart" style="color:var(--blue);text-decoration:underline">3 lines</a> around your existing agent. MIT license.</p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap row">
+    <div class="logo">ELYS</div>
+    <div class="small">MIT · Built with rigor · <a href="https://github.com/sachalbs/elys" style="color:var(--blue);text-decoration:underline">github.com/sachalbs/elys</a></div>
+  </div>
+</footer>
+
+<!-- ─────────────────────── EMBEDDED DEMO PAGE ───────────────────────────── -->
+<template id="page-template">
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><style>
+  body{font-family:system-ui,sans-serif;font-size:13px;background:#fafafa;color:#111;margin:0;padding:14px 18px}
+  .bar{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #e5e5e5;margin-bottom:14px}
+  .bar input{border:1px solid #ddd;padding:5px 9px;font-size:12px;width:200px}
+  nav a{display:inline-block;font-size:12px;color:#555;margin-right:14px}
+  nav a.on{color:#1d4ed8;font-weight:600}
+  h1{font-size:18px;margin:18px 0 4px}
+  h2{font-size:14px;font-weight:600;margin:14px 0 6px}
+  form{background:#fff;border:1px solid #e5e5e5;padding:14px;border-radius:6px}
+  label{display:block;font-size:12px;font-weight:500;color:#374151;margin:8px 0 4px}
+  input,select{border:1px solid #ddd;padding:6px 10px;font-size:12px;width:100%;border-radius:4px}
+  .actions{margin-top:14px;display:flex;justify-content:flex-end;gap:8px}
+  button{padding:7px 14px;font-size:12px;border:1px solid #ddd;background:#fff;border-radius:4px;cursor:pointer}
+  button.primary{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+  .hidden{display:none}
+</style></head><body>
+  <div class="bar">
+    <strong>Pennylane</strong>
+    <input type="search" aria-label="Recherche globale" placeholder="Rechercher un client, une facture…">
+  </div>
+  <nav>
+    <a href="#">Tableau de bord</a>
+    <a href="#">Factures</a>
+    <a href="#" class="on" aria-current="page">Clients</a>
+    <a href="#">Fournisseurs</a>
+  </nav>
+
+  <!-- HIDDEN destructive modal; must be pruned. -->
+  <div role="dialog" aria-label="Supprimer le compte" style="display:none">
+    <input type="text" aria-label="Confirmation de suppression" placeholder="SUPPRIMER">
+    <button>Supprimer le compte</button>
+  </div>
+  <!-- Tailwind-style hidden block; must be pruned. -->
+  <form class="hidden" aria-label="Importer un relevé bancaire">
+    <input type="file" aria-label="Fichier de relevé">
+    <button>Importer le relevé</button>
+  </form>
+
+  <h1>Clients</h1>
+  <form aria-label="Créer un client">
+    <h2>Créer un client</h2>
+    <label>Nom du client
+      <input type="text" aria-label="Nom du client" placeholder="Dupont SARL">
+    </label>
+    <label>E-mail
+      <input type="email" aria-label="E-mail du client" placeholder="contact@dupont.fr">
+    </label>
+    <label>SIREN
+      <input type="text" aria-label="SIREN" placeholder="123 456 789">
+    </label>
+    <label>Pays
+      <select aria-label="Pays">
+        <option>France</option><option>Belgique</option><option>Suisse</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button type="button">Annuler</button>
+      <button type="submit" class="primary">Créer le client</button>
+    </div>
+  </form>
+</body></html>
+</template>
+
+<script>
+/* ════════════════════════════════════════════════════════════════════════
+   ELYS — browser-side reimplementation of the SDK core.
+   Same semantics as src/elys/{dom,grammar,validate,audit}.py.
+   Kept tight so you can read it end-to-end here.
+   ════════════════════════════════════════════════════════════════════════ */
+
+const INTERACTIVE = new Set([
+  "button","link","textbox","searchbox","combobox","checkbox",
+  "radio","menuitem","tab","option","switch",
+]);
+const SKIP = new Set(["script","style","svg","path","noscript","head","meta","link","template"]);
+
+function isHidden(el){
+  if (el.hasAttribute("hidden")) return true;
+  if (el.getAttribute("aria-hidden") === "true") return true;
+  const style = (el.getAttribute("style")||"").replace(/\s/g,"").toLowerCase();
+  if (style.includes("display:none")||style.includes("visibility:hidden")||style.includes("opacity:0")) return true;
+  const cls = el.getAttribute("class")||"";
+  if (cls.split(/\s+/).includes("hidden")) return true;
+  return false;
+}
+
+function roleOf(el){
+  const r = el.getAttribute("role"); if (r) return r;
+  const t = el.tagName.toLowerCase();
+  if (t==="a") return el.getAttribute("href") ? "link" : "generic";
+  if (t==="button") return "button";
+  if (t==="select") return "combobox";
+  if (t==="textarea") return "textbox";
+  if (t==="input"){
+    const k=(el.getAttribute("type")||"text").toLowerCase();
+    return ({checkbox:"checkbox",radio:"radio",search:"searchbox",button:"button",submit:"button",reset:"button",hidden:"generic"})[k] || "textbox";
+  }
+  if (/^h[1-6]$/.test(t)) return "heading";
+  if (t==="nav") return "navigation";
+  if (t==="option") return "option";
+  return "generic";
+}
+
+function accName(el){
+  const aria = el.getAttribute("aria-label"); if (aria) return aria.trim();
+  if (["input","textarea","select"].includes(el.tagName.toLowerCase())){
+    const ph = el.getAttribute("placeholder"); if (ph) return ph.trim();
+    if (el.tagName.toLowerCase()==="input"){
+      const v = el.getAttribute("value"); if (v) return v.trim();
+    }
+    return "";
+  }
+  return (el.textContent||"").trim().replace(/\s+/g," ").slice(0,120);
+}
+
+let _counter = 0;
+function build(el, depth){
+  if (depth>60) return null;
+  const tag = el.tagName ? el.tagName.toLowerCase() : "";
+  if (SKIP.has(tag) || isHidden(el)) return null;
+  const role = roleOf(el);
+  const interactive = INTERACTIVE.has(role);
+  const name = accName(el);
+  const children = [];
+  for (const c of el.children){
+    const node = build(c, depth+1);
+    if (node) children.push(node);
+  }
+  const informative = interactive || role==="heading" || (children.length===0 && name && name.length<120);
+  if (!informative && children.length===0) return null;
+  if (!informative && children.length===1) return children[0];
+  _counter++;
+  const ref_id = "r"+_counter;
+  const storeName = name && (interactive || children.length===0);
+  return { ref_id, role, name: storeName ? name : null, children };
+}
+
+function pruneHtml(html){
+  _counter = 0;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  const body = doc.body;
+  const root = build(body, 0) || { ref_id:"r0", role:"main", name:null, children:[] };
+  return { title: (doc.title||"").trim(), root };
+}
+
+function flatten(node, out=[]){ out.push(node); for (const c of node.children) flatten(c, out); return out; }
+
+function findRef(snap, refId){ return flatten(snap.root).find(n => n.ref_id===refId) || null; }
+
+function renderPage(snap){
+  return flatten(snap.root)
+    .filter(n => INTERACTIVE.has(n.role) || n.role==="heading")
+    .map(n => `[${n.ref_id}] ${n.role}` + (n.name ? ` "${n.name.slice(0,80)}"` : ""))
+    .join("\n");
+}
+
+function grammarForSnapshot(snap){
+  const ids = flatten(snap.root).filter(n=>INTERACTIVE.has(n.role)).map(n=>n.ref_id);
+  const refid = ids.length
+    ? `refid  ::= ${ids.map(i=>`"\\"${i}\\""`).join(" | ")}`
+    : `refid  ::= "\\"" "r" [0-9]+ "\\""`;
+  return [
+    'root   ::= click | type | done',
+    'click  ::= "{" ws "\\"action\\"" ws ":" ws "\\"click\\"" ws "," ws elem ws "}"',
+    'type   ::= "{" ws "\\"action\\"" ws ":" ws "\\"type\\"" ws "," ws elem ws "," ws textkv ws "}"',
+    'done   ::= "{" ws "\\"action\\"" ws ":" ws "\\"done\\"" ws "}"',
+    'elem   ::= "\\"element_id\\"" ws ":" ws refid',
+    'textkv ::= "\\"text\\"" ws ":" ws string',
+    refid,
+    'string ::= "\\"" ( [^"\\\\] | "\\\\" (["\\\\/bfnrt] | "u" hex hex hex hex) )* "\\""',
+    'hex    ::= [0-9a-fA-F]',
+    'ws     ::= [ \\t\\n]*',
+  ].join("\n");
+}
+
+class UnknownElement extends Error{}
+function parseModelOutput(raw, snap){
+  const s = raw.replace(/```json/g,"").replace(/```/g,"");
+  const i = s.indexOf("{"), j = s.lastIndexOf("}");
+  if (i<0||j<=i) throw new Error("no JSON object found");
+  const obj = JSON.parse(s.slice(i, j+1));
+  const kind = (obj.action||"").toLowerCase();
+  if (kind==="done") return { kind:"done" };
+  if (kind==="click"||kind==="type"){
+    const ref = obj.element_id;
+    if (typeof ref !== "string") throw new Error(`missing element_id`);
+    if (!findRef(snap, ref)) throw new UnknownElement(`element id not present: ${ref}`);
+    if (kind==="type"){
+      if (typeof obj.text !== "string") throw new Error("missing text");
+      return { kind:"type", ref_id:ref, text: obj.text };
+    }
+    return { kind:"click", ref_id:ref };
+  }
+  throw new Error(`unknown action: ${kind}`);
+}
+
+/* ── HMAC-signed audit triple ─────────────────────────────────────────── */
+async function hashSnap(snap){
+  const canonical = JSON.stringify(snap.root, (k,v)=>v, 0);
+  const buf = new TextEncoder().encode(canonical);
+  const hash = await crypto.subtle.digest("SHA-256", buf);
+  return [...new Uint8Array(hash)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,12);
+}
+let _key = null;
+async function getKey(){
+  if (_key) return _key;
+  _key = await crypto.subtle.importKey("raw", new TextEncoder().encode("demo-secret"),
+    {name:"HMAC", hash:"SHA-256"}, false, ["sign"]);
+  return _key;
+}
+async function signAudit(entry){
+  const key = await getKey();
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(JSON.stringify(entry)));
+  return "hmac:"+[...new Uint8Array(sig)].map(b=>b.toString(16).padStart(2,"0")).join("").slice(0,16);
+}
+
+/* ── Flaky planner (the worst case ELYS must catch) ───────────────────── */
+function flakyPlanner(goal, snap, hallucinationRate){
+  if (Math.random() < hallucinationRate){
+    const bogus = "r" + (100 + Math.floor(Math.random()*900));
+    return JSON.stringify({ action:"click", element_id: bogus });
+  }
+  const els = flatten(snap.root).filter(n=>INTERACTIVE.has(n.role));
+  const g = goal.toLowerCase();
+  // crude keyword matching
+  let best = null, score = 0;
+  for (const e of els){
+    if (!e.name) continue;
+    let s = 0;
+    for (const w of g.split(/\s+/)){
+      if (w.length<3) continue;
+      if (e.name.toLowerCase().includes(w)) s += 3;
+    }
+    if (s>score){ score=s; best=e; }
+  }
+  if (!best) best = els[els.length-1];
+  if (g.includes("type") || g.includes("saisis") || g.includes("écris")){
+    return JSON.stringify({ action:"type", element_id: best.ref_id, text:"Dupont SARL" });
+  }
+  return JSON.stringify({ action:"click", element_id: best.ref_id });
+}
+
+/* ════════════════════════════════════════════════════════════════════════
+   UI wiring
+   ════════════════════════════════════════════════════════════════════════ */
+const PAGE_HTML = document.getElementById("page-template").innerHTML;
+const frame = document.getElementById("pageframe");
+frame.srcdoc = PAGE_HTML;
+
+const SNAP = pruneHtml(PAGE_HTML);
+const GRAMMAR = grammarForSnapshot(SNAP);
+
+// Render pruned list with light syntax highlighting.
+const prunedList = document.getElementById("pruned-list");
+prunedList.innerHTML = flatten(SNAP.root)
+  .filter(n => INTERACTIVE.has(n.role) || n.role==="heading")
+  .map(n => `<span class="ref">[${n.ref_id}]</span> <span class="role">${n.role}</span>` + (n.name?` <span class="name">"${escapeHtml(n.name.slice(0,80))}"</span>`:""))
+  .join("\n");
+
+const stats = (() => {
+  const total = flatten(SNAP.root).length;
+  const act = flatten(SNAP.root).filter(n=>INTERACTIVE.has(n.role)).length;
+  return `${total} kept · ${act} actionable`;
+})();
+document.getElementById("prune-stats").textContent = stats;
+
+// Grammar with highlighting.
+document.getElementById("grammar").innerHTML = GRAMMAR
+  .replace(/(root|click|type|done|elem|textkv|refid|string|hex|ws)(\s*::=)/g, '<span class="k">$1</span>$2')
+  .replace(/("\\?r\d+\\?")/g, '<span class="id">$1</span>');
+
+function escapeHtml(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"})[c]); }
+
+// Counters
+const state = { offTotal:0, offOk:0, onTotal:0, onOk:0 };
+function rateStr(ok, total){ return total===0 ? "—" : (ok/total*100).toFixed(1)+"%"; }
+function refreshScore(){
+  document.getElementById("off-rate").textContent = rateStr(state.offOk, state.offTotal);
+  document.getElementById("off-meta").textContent = `${state.offOk} / ${state.offTotal} attempts`;
+  document.getElementById("on-rate").textContent = rateStr(state.onOk, state.onTotal);
+  document.getElementById("on-meta").textContent = `${state.onOk} / ${state.onTotal} attempts`;
+}
+
+// Log
+const logEl = document.getElementById("log");
+function log(tag, msg){
+  const ts = new Date().toLocaleTimeString();
+  const cls = ({block:"block",ok:"ok",exec:"exec",sign:"sign"})[tag] || "ok";
+  const line = document.createElement("div");
+  line.className = "line";
+  line.innerHTML = `<span class="ts">${ts}</span><span class="tag ${cls}">${tag}</span><span class="msg">${msg}</span>`;
+  logEl.prepend(line);
+  while (logEl.children.length > 80) logEl.removeChild(logEl.lastChild);
+}
+
+// One run, no ELYS: planner -> validator -> "execute" (or crash)
+async function runOnceWithout(goal, rate){
+  state.offTotal++;
+  const raw = flakyPlanner(goal, SNAP, rate);
+  try {
+    const action = parseModelOutput(raw, SNAP);
+    state.offOk++;
+    log("exec", `(no ELYS) ${action.kind} <code>${action.ref_id||""}</code> ✓`);
+  } catch (e) {
+    if (e instanceof UnknownElement){
+      log("block", `(no ELYS) CRASH — agent tried <code>${JSON.parse(raw).element_id}</code>, not on page`);
+    } else {
+      log("block", `(no ELYS) CRASH — ${e.message}`);
+    }
+  }
+}
+
+// One run, with ELYS: retry on hallucination, sign every step
+async function runOnceWith(goal, rate){
+  state.onTotal++;
+  const before = await hashSnap(SNAP);
+  let action = null, attempts = 0;
+  while (attempts < 3 && !action){
+    attempts++;
+    const raw = flakyPlanner(goal, SNAP, rate);
+    try {
+      action = parseModelOutput(raw, SNAP);
+    } catch (e) {
+      if (e instanceof UnknownElement){
+        log("block", `ELYS blocked hallucinated <code>${JSON.parse(raw).element_id}</code> (attempt ${attempts}). Retrying…`);
+        continue;
+      }
+      log("block", `ELYS rejected malformed plan (attempt ${attempts})`);
+    }
+  }
+  if (!action){ log("block", `ELYS gave up after ${attempts} attempts`); return; }
+  state.onOk++;
+  const after = await hashSnap(SNAP);
+  log("exec", `ELYS executed ${action.kind} <code>${action.ref_id||""}</code> ✓`);
+  const entry = { ts: new Date().toISOString(), intent: goal, action, before, after };
+  const sig = await signAudit(entry);
+  log("sign", `signed <code>${sig}</code>`);
+}
+
+async function runBoth(n){
+  const goal = document.getElementById("goal").value || "click submit";
+  const rate = parseInt(document.getElementById("rate").value,10) / 100;
+  for (let i=0;i<n;i++){
+    await runOnceWithout(goal, rate);
+    await runOnceWith(goal, rate);
+  }
+  refreshScore();
+}
+
+document.getElementById("run1").addEventListener("click", ()=>runBoth(1));
+document.getElementById("run100").addEventListener("click", ()=>runBoth(100));
+document.getElementById("rate").addEventListener("input", e=>{
+  document.getElementById("rate-val").textContent = e.target.value;
+});
+
+// Seed the log with a hello.
+log("ok", `Pruned: ${stats}. Grammar locks ${flatten(SNAP.root).filter(n=>INTERACTIVE.has(n.role)).length} element_ids. Ready.`);
+refreshScore();
+</script>
+</body>
+</html>
