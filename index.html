@@ -204,6 +204,39 @@
   </div>
 </section>
 
+<section id="real">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 class="display">Now run it for real.</h2>
+      <p class="sec-lede">Paste a URL, a goal, your OpenAI key (we never store it). The endpoint <code class="mono">/api/plan</code> fetches the page, prunes it, compiles the snapshot-locked grammar, calls GPT, validates the answer against the page, signs the audit triple. Same code as the SDK, just running in a Vercel function. <strong>This is the product.</strong></p>
+    </div>
+
+    <div class="card">
+      <h3>POST /api/plan  <span class="tag">bring your own key</span></h3>
+      <div class="run-row" style="grid-template-columns:1fr 1fr;gap:14px">
+        <input id="r-url" class="goal" value="https://news.ycombinator.com/login" placeholder="https://…">
+        <input id="r-goal" class="goal" value="type Alice in the username field" placeholder="what should the agent do?">
+      </div>
+      <div class="run-row" style="grid-template-columns:1fr auto auto;gap:14px">
+        <input id="r-key" class="goal" type="password" placeholder="sk-… (your OpenAI key, never stored on server)">
+        <select id="r-model" class="goal" style="width:auto;padding-right:10px">
+          <option value="gpt-4o-mini">gpt-4o-mini</option>
+          <option value="gpt-4o">gpt-4o</option>
+          <option value="gpt-4.1-mini">gpt-4.1-mini</option>
+          <option value="gpt-4.1">gpt-4.1</option>
+        </select>
+        <button id="r-run" class="btn">Run</button>
+      </div>
+
+      <pre class="code" id="r-output" style="max-height:380px;background:#0a0a0a;color:#e8e8e3">Results will appear here. Try a server-rendered page first (news.ycombinator.com, en.wikipedia.org, a static blog) — pure-JS SPAs will not have content in their raw HTML.</pre>
+    </div>
+
+    <p style="margin-top:14px;color:var(--muted);font-size:13px">
+      Your key stays in the request body and is forwarded once to OpenAI. We do not log or persist it. The server-side function is <a href="https://github.com/sachalbs/elys/blob/main/api/plan.js" style="color:var(--blue);text-decoration:underline">373 lines, MIT</a>; audit it yourself.
+    </p>
+  </div>
+</section>
+
 <section id="how">
   <div class="wrap">
     <div class="sec-head">
@@ -606,6 +639,71 @@ document.getElementById("rate").addEventListener("input", e=>{
 // Seed the log with a hello.
 log("ok", `Pruned: ${stats}. Grammar locks ${flatten(SNAP.root).filter(n=>INTERACTIVE.has(n.role)).length} element_ids. Ready.`);
 refreshScore();
+
+/* ════════════════════════════════════════════════════════════════════════
+   "Run for real" — POST /api/plan
+   ════════════════════════════════════════════════════════════════════════ */
+const RKEY_STORE = "elys.openai_key";
+const rKey = document.getElementById("r-key");
+const rOut = document.getElementById("r-output");
+try { const saved = localStorage.getItem(RKEY_STORE); if (saved) rKey.value = saved; } catch {}
+
+document.getElementById("r-run").addEventListener("click", async () => {
+  const url = document.getElementById("r-url").value.trim();
+  const goal = document.getElementById("r-goal").value.trim();
+  const openai_key = rKey.value.trim();
+  const model = document.getElementById("r-model").value;
+  if (!url || !goal || !openai_key){ rOut.textContent = "url, goal and openai_key are all required."; return; }
+  try { localStorage.setItem(RKEY_STORE, openai_key); } catch {}
+
+  rOut.textContent = "→ POST /api/plan …";
+  const t0 = performance.now();
+  let data;
+  try {
+    const r = await fetch("/api/plan", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url, goal, openai_key, model }),
+    });
+    data = await r.json();
+  } catch (e) {
+    rOut.textContent = "network error: " + e.message; return;
+  }
+  const ms = (performance.now() - t0).toFixed(0);
+
+  // Render a readable report from the JSON.
+  const lines = [];
+  if (data.error){
+    lines.push(`✗ ${data.error}`);
+    if (data.hint) lines.push(`  hint: ${data.hint}`);
+    if (data.snapshot) lines.push(`  snapshot: ${JSON.stringify(data.snapshot.stats)}`);
+    rOut.textContent = lines.join("\n"); return;
+  }
+  const tag = (s, c) => `\x1b[${c}m${s}\x1b[0m`; // not rendered, but readable in raw
+  lines.push(`# Roundtrip ${ms}ms · LLM ${data.timings_ms.llm}ms · model ${data.model}`);
+  lines.push("");
+  lines.push(`PAGE: ${data.snapshot.title || "(no title)"}  -- ${data.snapshot.stats.total} nodes kept, ${data.snapshot.stats.actionable} actionable`);
+  lines.push("");
+  lines.push("ELEMENTS (first 30):");
+  lines.push(data.snapshot.elements_preview);
+  lines.push("");
+  lines.push("GRAMMAR EXCERPT:");
+  lines.push(data.grammar_excerpt);
+  lines.push("");
+  lines.push("RAW MODEL OUTPUT:");
+  lines.push(data.raw_model_output);
+  lines.push("");
+  if (data.parse_error){
+    lines.push(`✗ ELYS REJECTED (${data.parse_error.type}): ${data.parse_error.message}`);
+    lines.push("→ in production this triggers a bounded retry. The page was never touched.");
+  } else {
+    lines.push(`✓ VALIDATED ACTION: ${JSON.stringify(data.action)}`);
+    lines.push(`✓ AUDIT SIGNATURE: ${data.audit_signature}`);
+    lines.push(`  ts: ${data.audit.ts}`);
+    lines.push(`  snapshot_before_hash: ${data.audit.snapshot_before_hash}`);
+  }
+  rOut.textContent = lines.join("\n");
+});
 </script>
 </body>
 </html>

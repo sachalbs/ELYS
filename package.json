@@ -1,0 +1,10 @@
+{
+  "name": "elys-site",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ELYS — static landing + serverless plan endpoint",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "cheerio": "^1.0.0"
+  }
+}
