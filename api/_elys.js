@@ -201,8 +201,10 @@ export function signAudit(entry) {
   return "hmac:" + createHmac("sha256", AUDIT_SECRET).update(canonical).digest("hex").slice(0, 24);
 }
 
-export async function callOpenAi(model, key, system, user) {
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
+export async function callLlm({ provider, model, key, system, user }) {
+  const cfg = PROVIDERS[provider];
+  if (!cfg) throw new Error(`unknown provider: ${provider}`);
+  const r = await fetch(cfg.url, {
     method: "POST",
     headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -217,6 +219,28 @@ export async function callOpenAi(model, key, system, user) {
     }),
   });
   const data = await r.json();
-  if (!r.ok) throw new Error(`OpenAI: ${data?.error?.message || `HTTP ${r.status}`}`);
+  if (!r.ok) throw new Error(`${cfg.name}: ${data?.error?.message || data?.message || `HTTP ${r.status}`}`);
   return data.choices?.[0]?.message?.content || "";
+}
+
+export const PROVIDERS = {
+  openai: {
+    name: "OpenAI",
+    url: "https://api.openai.com/v1/chat/completions",
+    models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"],
+    default_model: "gpt-4o-mini",
+  },
+  mistral: {
+    name: "Mistral",
+    url: "https://api.mistral.ai/v1/chat/completions",
+    models: ["mistral-small-latest", "ministral-8b-latest", "ministral-3b-latest", "mistral-medium-latest", "mistral-large-latest"],
+    default_model: "mistral-small-latest",
+  },
+};
+
+export function resolveProviderModel(provider, model) {
+  const cfg = PROVIDERS[provider];
+  if (!cfg) return null;
+  const m = cfg.models.includes(model) ? model : cfg.default_model;
+  return { provider, model: m, name: cfg.name };
 }

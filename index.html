@@ -217,14 +217,13 @@
         <input id="r-url" class="goal" value="https://news.ycombinator.com/login" placeholder="https://…">
         <input id="r-goal" class="goal" value="type Alice in the username field" placeholder="what should the agent do?">
       </div>
-      <div class="run-row" style="grid-template-columns:1fr auto auto;gap:14px">
-        <input id="r-key" class="goal" type="password" placeholder="sk-… (your OpenAI key, never stored on server)">
-        <select id="r-model" class="goal" style="width:auto;padding-right:10px">
-          <option value="gpt-4o-mini">gpt-4o-mini</option>
-          <option value="gpt-4o">gpt-4o</option>
-          <option value="gpt-4.1-mini">gpt-4.1-mini</option>
-          <option value="gpt-4.1">gpt-4.1</option>
+      <div class="run-row" style="grid-template-columns:auto 1fr auto auto;gap:14px">
+        <select id="r-provider" class="goal" style="padding-right:10px">
+          <option value="openai">OpenAI</option>
+          <option value="mistral">Mistral (free tier OK)</option>
         </select>
+        <input id="r-key" class="goal" type="password" placeholder="API key — never stored on server">
+        <select id="r-model" class="goal" style="padding-right:10px"></select>
         <button id="r-run" class="btn">Run</button>
       </div>
 
@@ -251,18 +250,17 @@
         <input id="e-url" class="goal" value="https://news.ycombinator.com/login" placeholder="https://…">
         <input id="e-goal" class="goal" value="type Alice into the username field" placeholder="what should the agent do?">
       </div>
-      <div class="run-row" style="grid-template-columns:1fr 1fr;gap:14px">
-        <input id="e-openai" class="goal" type="password" placeholder="sk-… (OpenAI key)">
+      <div class="run-row" style="grid-template-columns:auto 1fr 1fr;gap:14px">
+        <select id="e-provider" class="goal" style="padding-right:10px">
+          <option value="openai">OpenAI</option>
+          <option value="mistral">Mistral (free tier OK)</option>
+        </select>
+        <input id="e-openai" class="goal" type="password" placeholder="LLM API key (OpenAI sk-… or Mistral)">
         <input id="e-bb" class="goal" type="password" placeholder="bb_… (Browserbase API key)">
       </div>
-      <div class="run-row" style="grid-template-columns:1fr 1fr auto;gap:14px">
+      <div class="run-row" style="grid-template-columns:1fr auto auto;gap:14px">
         <input id="e-proj" class="goal" placeholder="Browserbase Project ID">
-        <select id="e-model" class="goal" style="padding-right:10px">
-          <option value="gpt-4o-mini">gpt-4o-mini</option>
-          <option value="gpt-4o">gpt-4o</option>
-          <option value="gpt-4.1-mini">gpt-4.1-mini</option>
-          <option value="gpt-4.1">gpt-4.1</option>
-        </select>
+        <select id="e-model" class="goal" style="padding-right:10px"></select>
         <button id="e-run" class="btn">Execute</button>
       </div>
 
@@ -687,18 +685,42 @@ refreshScore();
 /* ════════════════════════════════════════════════════════════════════════
    "Run for real" — POST /api/plan
    ════════════════════════════════════════════════════════════════════════ */
-const RKEY_STORE = "elys.openai_key";
+const PROVIDER_MODELS = {
+  openai:  ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"],
+  mistral: ["mistral-small-latest", "ministral-8b-latest", "ministral-3b-latest", "mistral-medium-latest", "mistral-large-latest"],
+};
+function populateModels(selectEl, provider){
+  selectEl.innerHTML = "";
+  for (const m of PROVIDER_MODELS[provider]){
+    const o = document.createElement("option"); o.value = m; o.textContent = m;
+    selectEl.appendChild(o);
+  }
+}
+
+const RKEY_STORE = "elys.llm_key";
+const RPROV_STORE = "elys.llm_provider";
 const rKey = document.getElementById("r-key");
+const rProv = document.getElementById("r-provider");
+const rModel = document.getElementById("r-model");
 const rOut = document.getElementById("r-output");
-try { const saved = localStorage.getItem(RKEY_STORE); if (saved) rKey.value = saved; } catch {}
+try {
+  const sp = localStorage.getItem(RPROV_STORE); if (sp) rProv.value = sp;
+  const sk = localStorage.getItem(RKEY_STORE); if (sk) rKey.value = sk;
+} catch {}
+populateModels(rModel, rProv.value);
+rProv.addEventListener("change", () => populateModels(rModel, rProv.value));
 
 document.getElementById("r-run").addEventListener("click", async () => {
   const url = document.getElementById("r-url").value.trim();
   const goal = document.getElementById("r-goal").value.trim();
-  const openai_key = rKey.value.trim();
-  const model = document.getElementById("r-model").value;
-  if (!url || !goal || !openai_key){ rOut.textContent = "url, goal and openai_key are all required."; return; }
-  try { localStorage.setItem(RKEY_STORE, openai_key); } catch {}
+  const provider = rProv.value;
+  const llm_key = rKey.value.trim();
+  const model = rModel.value;
+  if (!url || !goal || !llm_key){ rOut.textContent = "url, goal and API key are all required."; return; }
+  try {
+    localStorage.setItem(RKEY_STORE, llm_key);
+    localStorage.setItem(RPROV_STORE, provider);
+  } catch {}
 
   rOut.textContent = "→ POST /api/plan …";
   const t0 = performance.now();
@@ -707,7 +729,7 @@ document.getElementById("r-run").addEventListener("click", async () => {
     const r = await fetch("/api/plan", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, goal, openai_key, model }),
+      body: JSON.stringify({ url, goal, provider, llm_key, model }),
     });
     data = await r.json();
   } catch (e) {
@@ -724,7 +746,7 @@ document.getElementById("r-run").addEventListener("click", async () => {
     rOut.textContent = lines.join("\n"); return;
   }
   const tag = (s, c) => `\x1b[${c}m${s}\x1b[0m`; // not rendered, but readable in raw
-  lines.push(`# Roundtrip ${ms}ms · LLM ${data.timings_ms.llm}ms · model ${data.model}`);
+  lines.push(`# Roundtrip ${ms}ms · LLM ${data.timings_ms.llm}ms · ${data.provider||"?"} / ${data.model}`);
   lines.push("");
   lines.push(`PAGE: ${data.snapshot.title || "(no title)"}  -- ${data.snapshot.stats.total} nodes kept, ${data.snapshot.stats.actionable} actionable`);
   lines.push("");
@@ -752,30 +774,37 @@ document.getElementById("r-run").addEventListener("click", async () => {
 /* ════════════════════════════════════════════════════════════════════════
    "Execute on a real page" — POST /api/execute (real Browserbase Chrome)
    ════════════════════════════════════════════════════════════════════════ */
-const EKEYS = { openai: "elys.openai_key", bb: "elys.bb_key", proj: "elys.bb_project" };
-const eOpenai = document.getElementById("e-openai");
+const EKEYS = { key: "elys.llm_key", prov: "elys.llm_provider", bb: "elys.bb_key", proj: "elys.bb_project" };
+const eProv = document.getElementById("e-provider");
+const eOpenai = document.getElementById("e-openai");  // historical id — now holds the LLM key, OpenAI or Mistral
+const eModel = document.getElementById("e-model");
 const eBb = document.getElementById("e-bb");
 const eProj = document.getElementById("e-proj");
 const eOut = document.getElementById("e-output");
 const eShot = document.getElementById("e-screenshot-wrap");
 try {
-  const k = localStorage.getItem(EKEYS.openai); if (k) eOpenai.value = k;
+  const sp = localStorage.getItem(EKEYS.prov); if (sp) eProv.value = sp;
+  const k = localStorage.getItem(EKEYS.key); if (k) eOpenai.value = k;
   const b = localStorage.getItem(EKEYS.bb); if (b) eBb.value = b;
   const p = localStorage.getItem(EKEYS.proj); if (p) eProj.value = p;
 } catch {}
+populateModels(eModel, eProv.value);
+eProv.addEventListener("change", () => populateModels(eModel, eProv.value));
 
 document.getElementById("e-run").addEventListener("click", async () => {
   const url = document.getElementById("e-url").value.trim();
   const goal = document.getElementById("e-goal").value.trim();
-  const openai_key = eOpenai.value.trim();
+  const provider = eProv.value;
+  const llm_key = eOpenai.value.trim();
   const browserbase_key = eBb.value.trim();
   const browserbase_project = eProj.value.trim();
-  const model = document.getElementById("e-model").value;
-  if (!url || !goal || !openai_key || !browserbase_key || !browserbase_project){
-    eOut.textContent = "url, goal, OpenAI key, Browserbase key and Project ID are all required."; return;
+  const model = eModel.value;
+  if (!url || !goal || !llm_key || !browserbase_key || !browserbase_project){
+    eOut.textContent = "url, goal, LLM key, Browserbase key and Project ID are all required."; return;
   }
   try {
-    localStorage.setItem(EKEYS.openai, openai_key);
+    localStorage.setItem(EKEYS.prov, provider);
+    localStorage.setItem(EKEYS.key, llm_key);
     localStorage.setItem(EKEYS.bb, browserbase_key);
     localStorage.setItem(EKEYS.proj, browserbase_project);
   } catch {}
@@ -788,7 +817,7 @@ document.getElementById("e-run").addEventListener("click", async () => {
     const r = await fetch("/api/execute", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url, goal, openai_key, browserbase_key, browserbase_project, model }),
+      body: JSON.stringify({ url, goal, provider, llm_key, browserbase_key, browserbase_project, model }),
     });
     data = await r.json();
   } catch (e) {
@@ -807,7 +836,7 @@ document.getElementById("e-run").addEventListener("click", async () => {
   }
 
   const t = data.timings_ms || {};
-  lines.push(`# Roundtrip ${ms}ms · server ${t.total||"?"}ms`);
+  lines.push(`# Roundtrip ${ms}ms · server ${t.total||"?"}ms · ${data.provider||"?"} / ${data.model||"?"}`);
   lines.push(`  session=${t.session||"?"}ms · navigate=${t.navigate||"?"}ms · snapshot=${t.snapshot_before||"?"}ms · plan=${t.plan||"?"}ms · execute=${t.execute||"?"}ms`);
   if (data.session?.replay_url) lines.push(`  replay: ${data.session.replay_url}`);
   lines.push("");

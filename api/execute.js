@@ -18,11 +18,10 @@
 
 import puppeteer from "puppeteer-core";
 import {
-  SYSTEM_PROMPT, callOpenAi, flatten, grammarForSnapshot, isActionable,
-  parseModelOutput, renderPage, signAudit, snapshotHash, userPrompt,
+  PROVIDERS, SYSTEM_PROMPT, callLlm, flatten, grammarForSnapshot, isActionable,
+  parseModelOutput, renderPage, resolveProviderModel, signAudit, snapshotHash,
+  userPrompt,
 } from "./_elys.js";
-
-const ALLOWED_MODELS = new Set(["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "gpt-4.1"]);
 const NAV_TIMEOUT_MS = 12_000;
 const SETTLE_MS = 800;
 
@@ -41,16 +40,21 @@ export default async function handler(req, res) {
   try { body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {}); }
   catch { return res.status(400).json({ error: "invalid JSON body" }); }
 
-  const { url, goal, openai_key, browserbase_key, browserbase_project, model } = body;
+  // Back-compat: legacy callers may still send `openai_key`.
+  const {
+    url, goal, provider: rawProvider, llm_key, openai_key,
+    browserbase_key, browserbase_project, model,
+  } = body;
+  const provider = (rawProvider || "openai").toLowerCase();
+  const key = llm_key || openai_key;
   if (!url || !/^https?:\/\//i.test(url)) return res.status(400).json({ error: "url must be http(s)" });
   if (!goal) return res.status(400).json({ error: "goal required" });
-  if (!openai_key || !openai_key.startsWith("sk-")) {
-    return res.status(400).json({ error: "openai_key required (sk-...). Bring your own key." });
-  }
+  if (!PROVIDERS[provider]) return res.status(400).json({ error: `provider must be one of: ${Object.keys(PROVIDERS).join(", ")}` });
+  if (!key) return res.status(400).json({ error: `llm_key required for provider=${provider}` });
   if (!browserbase_key || !browserbase_project) {
     return res.status(400).json({ error: "browserbase_key and browserbase_project required. Free tier OK." });
   }
-  const modelName = ALLOWED_MODELS.has(model) ? model : "gpt-4o-mini";
+  const resolved = resolveProviderModel(provider, model);
 
   let session = null;
   let browser = null;
@@ -92,7 +96,10 @@ export default async function handler(req, res) {
     // 5) plan
     const ts5 = Date.now();
     const grammar = grammarForSnapshot(snap);
-    const raw = await callOpenAi(modelName, openai_key, SYSTEM_PROMPT, userPrompt(goal, snap));
+    const raw = await callLlm({
+      provider: resolved.provider, model: resolved.model, key,
+      system: SYSTEM_PROMPT, user: userPrompt(goal, snap),
+    });
     tick("plan", ts5);
 
     // 6) validate (snapshot-bound)
@@ -137,7 +144,7 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       ok: !parseError && !execError,
-      url, goal, model: modelName,
+      url, goal, provider: resolved.provider, model: resolved.model,
       timings_ms: { total: Date.now() - t0, ...phases },
       session: { id: session.id, replay_url: session.replayUrl || null },
       snapshot: {
