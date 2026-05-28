@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg
+
+# venv
+.venv/
+venv/
+
+# audit artifacts (these are generated at runtime, never committed)
+elys-audit.jsonl
+*.elys-audit.jsonl
+
+# editor
+.vscode/
+.idea/

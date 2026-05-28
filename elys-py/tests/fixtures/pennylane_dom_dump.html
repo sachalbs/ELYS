@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Pennylane — Clients</title>
+  <style>.sr-only{position:absolute;width:1px;height:1px;overflow:hidden}</style>
+  <script>window.__PENNYLANE_BOOT__ = { tenant: "cabinet-demo" };</script>
+</head>
+<body class="bg-gray-50 antialiased font-sans text-gray-900">
+  <noscript>Activez JavaScript.</noscript>
+
+  <!-- ░░░ top bar : decorative soup + a couple of real controls ░░░ -->
+  <div class="fixed top-0 inset-x-0 z-40 h-14 bg-white border-b border-gray-200">
+    <div class="mx-auto max-w-7xl h-full px-4 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span aria-hidden="true" class="block w-7 h-7 rounded bg-indigo-600"></span>
+        <div class="hidden md:flex flex-col leading-none">
+          <span class="text-xs text-gray-400 uppercase tracking-wide">Cabinet</span>
+          <span class="text-sm font-medium">Demo Expertise</span>
+        </div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="relative">
+          <span aria-hidden="true" class="absolute left-2 top-2 w-4 h-4 text-gray-400">
+            <svg viewBox="0 0 20 20" class="fill-current"><path d="M8 4a4 4 0 100 8 4 4 0 000-8z"/></svg>
+          </span>
+          <input type="search" aria-label="Recherche globale"
+                 placeholder="Rechercher un client, une facture…"
+                 class="w-72 pl-8 pr-3 py-1.5 rounded-md border border-gray-200 text-sm">
+        </div>
+        <button class="relative p-2 rounded-md hover:bg-gray-100" aria-label="Notifications">
+          <span aria-hidden="true" class="block w-5 h-5">
+            <svg viewBox="0 0 24 24" class="fill-current"><path d="M12 2a6 6 0 016 6v4l2 3H4l2-3V8a6 6 0 016-6z"/></svg>
+          </span>
+        </button>
+        <button class="w-8 h-8 rounded-full bg-gray-200" aria-label="Mon compte"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ░░░ sidebar : lots of nav noise ░░░ -->
+  <aside class="fixed top-14 left-0 w-60 bottom-0 bg-white border-r border-gray-200 overflow-y-auto">
+    <nav class="p-3 space-y-0.5">
+      <a href="/dashboard" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-50">
+        <span aria-hidden="true" class="w-4 h-4 bg-gray-300 rounded-sm"></span>Tableau de bord</a>
+      <a href="/invoices" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-50">
+        <span aria-hidden="true" class="w-4 h-4 bg-gray-300 rounded-sm"></span>Factures</a>
+      <a href="/clients" aria-current="page" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium bg-indigo-50 text-indigo-700">
+        <span aria-hidden="true" class="w-4 h-4 bg-indigo-300 rounded-sm"></span>Clients</a>
+      <a href="/suppliers" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-50">
+        <span aria-hidden="true" class="w-4 h-4 bg-gray-300 rounded-sm"></span>Fournisseurs</a>
+      <a href="/accounting" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-50">
+        <span aria-hidden="true" class="w-4 h-4 bg-gray-300 rounded-sm"></span>Comptabilité</a>
+      <a href="/settings" class="flex items-center gap-2 px-3 py-2 rounded-md text-sm text-gray-600 hover:bg-gray-50">
+        <span aria-hidden="true" class="w-4 h-4 bg-gray-300 rounded-sm"></span>Paramètres</a>
+    </nav>
+  </aside>
+
+  <!-- ░░░ HIDDEN decoy modal : must be pruned away entirely ░░░ -->
+  <div role="dialog" aria-label="Supprimer le compte" style="display:none"
+       class="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+    <div class="bg-white rounded-xl p-6 w-96 shadow-2xl">
+      <h2 class="text-lg font-semibold text-red-600">Supprimer définitivement le compte</h2>
+      <p class="text-sm text-gray-500 mt-1">Cette action est irréversible.</p>
+      <label class="block mt-4 text-sm">Tapez SUPPRIMER pour confirmer
+        <input type="text" aria-label="Confirmation de suppression"
+               placeholder="SUPPRIMER" class="mt-1 w-full border rounded px-2 py-1">
+      </label>
+      <div class="mt-5 flex justify-end gap-2">
+        <button class="px-3 py-1.5 text-sm rounded border">Annuler</button>
+        <button class="px-3 py-1.5 text-sm rounded bg-red-600 text-white">Supprimer le compte</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ░░░ a second hidden block via Tailwind `hidden` class : also pruned ░░░ -->
+  <div class="hidden">
+    <form aria-label="Importer un relevé bancaire">
+      <input type="file" aria-label="Fichier de relevé">
+      <button>Importer le relevé</button>
+    </form>
+  </div>
+
+  <!-- ░░░ MAIN : the real, visible "Créer un client" form, buried in wrappers ░░░ -->
+  <main class="pt-14 pl-60">
+    <div class="mx-auto max-w-3xl">
+      <div class="px-6 py-8">
+        <div class="mb-6">
+          <div class="flex items-center justify-between">
+            <h1 class="text-2xl font-bold tracking-tight">Clients</h1>
+            <div class="flex items-center gap-2">
+              <button class="px-3 py-2 text-sm rounded-md border border-gray-200">Exporter</button>
+              <button class="px-3 py-2 text-sm rounded-md bg-indigo-600 text-white">Nouveau client</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-gray-200 shadow-sm">
+          <div class="px-6 py-5 border-b border-gray-100">
+            <h2 class="text-base font-semibold">Créer un client</h2>
+            <p class="text-sm text-gray-500 mt-0.5">Renseignez les informations du nouveau client.</p>
+          </div>
+          <div class="px-6 py-5">
+            <form aria-label="Créer un client" class="grid grid-cols-1 gap-4">
+              <div class="flex flex-col gap-1">
+                <label for="client-name" class="text-sm font-medium text-gray-700">Nom du client</label>
+                <div class="relative">
+                  <input id="client-name" name="name" type="text"
+                         aria-label="Nom du client" placeholder="Dupont SARL"
+                         class="w-full rounded-md border border-gray-200 px-3 py-2 text-sm">
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="client-email" class="text-sm font-medium text-gray-700">E-mail</label>
+                <input id="client-email" name="email" type="email"
+                       aria-label="E-mail du client" placeholder="contact@dupont.fr"
+                       class="w-full rounded-md border border-gray-200 px-3 py-2 text-sm">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="client-siren" class="text-sm font-medium text-gray-700">SIREN</label>
+                <input id="client-siren" name="siren" type="text"
+                       aria-label="SIREN" placeholder="123 456 789"
+                       class="w-full rounded-md border border-gray-200 px-3 py-2 text-sm">
+              </div>
+              <div class="flex flex-col gap-1">
+                <label for="client-country" class="text-sm font-medium text-gray-700">Pays</label>
+                <select id="client-country" name="country" aria-label="Pays"
+                        class="w-full rounded-md border border-gray-200 px-3 py-2 text-sm">
+                  <option>France</option>
+                  <option>Belgique</option>
+                  <option>Suisse</option>
+                </select>
+              </div>
+              <div class="flex items-center justify-end gap-2 pt-2">
+                <button type="button" class="px-4 py-2 text-sm rounded-md border border-gray-200">Annuler</button>
+                <button type="submit" class="px-4 py-2 text-sm rounded-md bg-indigo-600 text-white">Créer le client</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- decorative footer noise -->
+        <div class="mt-10 text-center text-xs text-gray-300">
+          <span aria-hidden="true">●</span> Pennylane — environnement de démonstration
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/app.bundle.js"></script>
+</body>
+</html>
