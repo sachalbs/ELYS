@@ -80,8 +80,12 @@ export default async function handler(req, res) {
     tick("navigate", ts3);
 
     // 4) snapshot (in-page pruning, marks data-elys-ref attrs)
+    //    page.evaluate(string, arg) evaluates the string as an expression and
+    //    drops args — wrap the function in an IIFE with the arg baked in so
+    //    it actually runs.
     const ts4 = Date.now();
-    const snap = await page.evaluate(IN_PAGE_PRUNER, url);
+    const snap = await page.evaluate(`(${IN_PAGE_PRUNER})(${JSON.stringify(url)})`);
+    if (!snap || !snap.root) throw new Error("in-page pruner returned no snapshot");
     tick("snapshot_before", ts4);
 
     const stats = { total: countNodes(snap.root), actionable: flatten(snap.root).filter(n => isActionable(n.role)).length };
@@ -123,8 +127,8 @@ export default async function handler(req, res) {
         }
         await wait(SETTLE_MS);
         executed = true;
-        snapAfter = await page.evaluate(IN_PAGE_PRUNER, page.url());
-        afterHash = snapshotHash(snapAfter);
+        snapAfter = await page.evaluate(`(${IN_PAGE_PRUNER})(${JSON.stringify(page.url())})`);
+        if (snapAfter && snapAfter.root) afterHash = snapshotHash(snapAfter);
       } catch (e) {
         execError = e.message;
       }
