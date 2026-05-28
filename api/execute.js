@@ -40,20 +40,26 @@ export default async function handler(req, res) {
   try { body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {}); }
   catch { return res.status(400).json({ error: "invalid JSON body" }); }
 
-  // Back-compat: legacy callers may still send `openai_key`.
+  // Secrets resolution order: explicit body field > matching env var. Setting
+  // env vars on Vercel removes the need to send keys in every request body.
+  const env = process.env;
   const {
     url, goal, provider: rawProvider, llm_key, openai_key,
     browserbase_key, browserbase_project, model,
   } = body;
-  const provider = (rawProvider || "openai").toLowerCase();
-  const key = llm_key || openai_key;
+  const provider = (rawProvider || (env.MISTRAL_API_KEY ? "mistral" : "openai")).toLowerCase();
+  const envKeyFor = (p) => p === "mistral"
+    ? (env.MISTRAL_API_KEY || env.MISTRAL_KEY)
+    : (env.OPENAI_API_KEY || env.OPENAI_KEY);
+  const key = llm_key || openai_key || envKeyFor(provider);
+  const bbKey = browserbase_key || env.BROWSERBASE_API_KEY || env.BROWSERBASE_KEY;
+  const bbProject = browserbase_project || env.BROWSERBASE_PROJECT_ID || env.BROWSERBASE_PROJECT;
+
   if (!url || !/^https?:\/\//i.test(url)) return res.status(400).json({ error: "url must be http(s)" });
   if (!goal) return res.status(400).json({ error: "goal required" });
   if (!PROVIDERS[provider]) return res.status(400).json({ error: `provider must be one of: ${Object.keys(PROVIDERS).join(", ")}` });
-  if (!key) return res.status(400).json({ error: `llm_key required for provider=${provider}` });
-  if (!browserbase_key || !browserbase_project) {
-    return res.status(400).json({ error: "browserbase_key and browserbase_project required. Free tier OK." });
-  }
+  if (!key) return res.status(400).json({ error: `llm_key missing — pass it in the body or set ${provider === "mistral" ? "MISTRAL_API_KEY" : "OPENAI_API_KEY"} on Vercel.` });
+  if (!bbKey || !bbProject) return res.status(400).json({ error: "browserbase missing — pass browserbase_key+project in the body or set BROWSERBASE_API_KEY+BROWSERBASE_PROJECT_ID on Vercel." });
   const resolved = resolveProviderModel(provider, model);
 
   let session = null;
@@ -64,7 +70,7 @@ export default async function handler(req, res) {
   try {
     // 1) Browserbase session
     const ts1 = Date.now();
-    session = await createSession(browserbase_key, browserbase_project);
+    session = await createSession(bbKey, bbProject);
     tick("session", ts1);
 
     // 2) connect
@@ -166,7 +172,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: e.message || String(e), phases });
   } finally {
     try { if (browser) await browser.disconnect(); } catch {}
-    try { if (session?.id) await endSession(browserbase_key, session.id); } catch {}
+    try { if (session?.id) await endSession(bbKey, session.id); } catch {}
   }
 }
 

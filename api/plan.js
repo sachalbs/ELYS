@@ -27,14 +27,18 @@ export default async function handler(req, res) {
   try { body = typeof req.body === "string" ? JSON.parse(req.body) : (req.body || {}); }
   catch { return res.status(400).json({ error: "invalid JSON body" }); }
 
-  // Back-compat: legacy callers may still send `openai_key`.
+  // Secrets resolution: explicit body > env. Set MISTRAL_API_KEY / OPENAI_API_KEY
+  // on Vercel and you never have to pass llm_key in requests.
+  const env = process.env;
   const { url, goal, provider: rawProvider, llm_key, openai_key, model } = body;
-  const provider = (rawProvider || "openai").toLowerCase();
-  const key = llm_key || openai_key;
+  const provider = (rawProvider || (env.MISTRAL_API_KEY ? "mistral" : "openai")).toLowerCase();
+  const key = llm_key || openai_key || (provider === "mistral"
+    ? (env.MISTRAL_API_KEY || env.MISTRAL_KEY)
+    : (env.OPENAI_API_KEY || env.OPENAI_KEY));
   if (!url || !/^https?:\/\//i.test(url)) return res.status(400).json({ error: "url must be http(s)" });
   if (!goal || typeof goal !== "string") return res.status(400).json({ error: "goal required" });
   if (!PROVIDERS[provider]) return res.status(400).json({ error: `provider must be one of: ${Object.keys(PROVIDERS).join(", ")}` });
-  if (!key) return res.status(400).json({ error: `llm_key required for provider=${provider}` });
+  if (!key) return res.status(400).json({ error: `llm_key missing — pass it in the body or set ${provider === "mistral" ? "MISTRAL_API_KEY" : "OPENAI_API_KEY"} on Vercel.` });
   const resolved = resolveProviderModel(provider, model);
 
   try {
