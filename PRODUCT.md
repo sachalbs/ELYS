@@ -24,6 +24,28 @@ Tout ce qui **n'a pas d'API** :
 
 Si ça vit sur le web et que ça n'a pas d'API → c'est un connecteur ELYS.
 
+## Socle technique (le *comment*)
+
+Deux piliers qui justifient pourquoi un dev nous prend plutôt que de bricoler son Playwright/Browserbase.
+
+### 1. Décodage contraint par grammaire, par snapshot
+ELYS observe la page, extrait les éléments réels, et compile une **grammaire GBNF spécifique au snapshot** : une alternation fermée des IDs réellement présents (`element_id ::= "r12" | "r17" | …`). Le sampler du modèle ne peut **physiquement pas** émettre un ID inexistant.
+
+- **Ce que ça garantit** : zéro cible fantôme. L'hallucination de cible n'est pas réduite — elle est **algorithmiquement nulle**.
+- **Ce que ça NE garantit PAS** : que l'agent choisit le *bon* élément (validité ≠ correction). La fiabilité dépend alors du **recall du pruner** (`elys-core::prune`) : si le bon élément n'est pas dans le set, la grammaire force une réponse valide mais fausse. → C'est là qu'est le vrai enjeu, et ça se mesure (recall@k).
+- **Pourquoi c'est tenable** : OpenAI/Anthropic computer-use sont vision/pixel via API fermée → pas d'accès au sampler. Notre approche n'est viable qu'avec un **SLM open hébergé** (déjà câblé : `slm_backend::llama`). Trade-off assumé : moins cher / contrôlable, plafond plus bas sur pages crades.
+
+### 2. Provenance cryptographique des actions
+Chaque action = un triplet signé `{ snapshot_before_hash, intent + action, snapshot_after_hash, signature }`, **rejouable** par un tiers sans réexécuter.
+
+- **Ce que ça prouve** : que l'agent a vu cet état et a fait exactement cette action (non-répudiation du *comportement*). Le primitif manquant pour passer un agent en prod **régulée** (finance/santé/legal).
+- **Honnêteté** : techniquement simple (hash + signature). La valeur est d'en faire un **standard de confiance / audit**, pas un mur crypto.
+
+> **Promesse (landing) :** *« Un agent ELYS ne peut jamais cliquer ce qui n'existe pas — et chaque action est signée et rejouable. »*
+> No phantom targets, fully auditable. (Pas « impossible to fail ».)
+
+**Note moat** : le trick GBNF est copiable en semaines par qui héberge un modèle open. Le moat durable reste **le catalogue de connecteurs maintenus + la qualité du pruner + la provenance-as-standard.**
+
 ## Modèle
 
 Usage-based : par connecteur actif / par appel / par utilisateur final connecté. Free tier dev comme hameçon.
